@@ -71,7 +71,10 @@ public struct SharedTexture3DBuffer<T>
     public T pointSample(SharedTexture3D tex, float3 uvw)
     {
         // TODO: Student implementation starts here.
-        return T(0);
+
+        T voxel_val = getBufferValue(tex, uint3(uvw * tex.size));
+
+        return voxel_val;
 
         // TODO: Student implementation ends here.
     }
@@ -85,7 +88,36 @@ public struct SharedTexture3DBuffer<T>
     public T trilinearSample(SharedTexture3D tex, float3 uvw)
     {
         // TODO: Student implementation starts here.
-        return T(0);
+        T voxelVal = getBufferValue(tex, uint3(uvw * tex.size));
+        float3 coords = uvw * (tex.size - 1);
+        float3 base = floor(coords);
+        float3 offset = coords - base;
+
+        int3 i0 = int3(base); // converting base voxel to int
+        int3 i1 = min(i0 + int3(1, 1, 1), tex.size - int3(1, 1, 1));
+
+        // getting the 8 coords
+
+        T c000 = getBufferValue(tex, uint3(i0.x, i0.y, i0.z));
+        T c100 = getBufferValue(tex, uint3(i1.x, i0.y, i0.z));
+        T c010 = getBufferValue(tex, uint3(i0.x, i1.y, i0.z));
+        T c110 = getBufferValue(tex, uint3(i1.x, i1.y, i0.z));
+        T c001 = getBufferValue(tex, uint3(i0.x, i0.y, i1.z));
+        T c101 = getBufferValue(tex, uint3(i1.x, i0.y, i1.z));
+        T c011 = getBufferValue(tex, uint3(i0.x, i1.y, i1.z));
+        T c111 = getBufferValue(tex, uint3(i1.x, i1.y, i1.z));
+
+        T x00 = c000 + (c100 - c000) * T(offset.x);
+        T x10 = c010 + (c110 - c010) * T(offset.x);
+        T x01 = c001 + (c101 - c001) * T(offset.x);
+        T x11 = c011 + (c111 - c011) * T(offset.x);
+
+        T y0 = x00 + (x10 - x00) * T(offset.y);
+        T y1 = x01 + (x11 - x01) * T(offset.y);
+
+        T z = y0 + (y1 - y0) * T(offset.z);
+
+        return z;
 
         // TODO: Student implementation ends here.
     }
@@ -96,4 +128,3 @@ public struct SharedTexture3D
     public uint3 size;
     public uint offset;
 }
-

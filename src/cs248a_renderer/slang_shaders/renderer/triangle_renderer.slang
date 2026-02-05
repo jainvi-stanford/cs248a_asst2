@@ -54,7 +54,25 @@ public Optional<RayMeshIntersectionResult> rayMeshIntersection(Ray ray, Renderer
     // IMPORTANT CHANGE: We need to store the hit triangle.
 
     // TODO: Student implementation starts here.
-    
+
+    // Use BVH if available, otherwise fall back to naive loop
+    if(uniforms.useBVH) {
+        Optional<BVH<Triangle>.HitResult> bvhResult = uniforms.bvh.hit(ray);
+        if (bvhResult.hasValue) {
+            result = bvhResult.value.rayHitResult;
+            hitTriangle = Optional<Triangle>(bvhResult.value.primitive);
+        }
+    } else {
+        for (int i = 0; i < uniforms.triangleCount; i++) {
+            Triangle tri = uniforms.triangleBuf[i];
+
+            Optional<RayHitResult> hitResult = tri.hit(ray);
+            if (hitResult.hasValue && (!result.hasValue || hitResult.value.t < result.value.t)) {
+                result = hitResult.value;
+                hitTriangle = Optional<Triangle>(tri);
+            }
+        }
+    }
     // TODO: Student implementation ends here.
 
     if (result.hasValue && hitTriangle.hasValue)

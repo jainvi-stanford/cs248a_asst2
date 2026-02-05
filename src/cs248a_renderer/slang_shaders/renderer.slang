@@ -92,7 +92,19 @@ public float4 render(uint2 tid, RendererUniform uniforms)
     // TODO: Student implementation starts here.
 
     // Basic version: no supersampling.
-    float2 uv = (float2(tid) + 0.5) / float2(uniforms.camera.canvasSize);
-    return sample(uv, uniforms);
+    int sqrtSpp = uniforms.sqrtSpp;
+    float2 base_uv = (float2(tid) + 0.5) / float2(uniforms.camera.canvasSize);
+    float3 sum = float3(0.0,0.0,0.0);
+
+    for (int i = 0; i < sqrtSpp; i++) {
+        for (int j = 0; j<sqrtSpp; j++) {
+            float2 offset = float2((i + 0.5)/ sqrtSpp, (j + 0.5) / sqrtSpp);
+            float2 uv = base_uv + offset / float2(uniforms.camera.canvasSize);
+            sum += sample(uv, uniforms).xyz;
+        }
+    }
+    float3 avg = sum/float(sqrtSpp * sqrtSpp);
+    return float4(avg, 1.0);
+
     // TODO: Student implementation ends here.
 }

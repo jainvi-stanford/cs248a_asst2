@@ -25,11 +25,9 @@ public float4 fillGradient(uint2 tid, uint2 canvasSize)
 {
     // TODO: Student implementation starts here.
 
-    float2 uv = float2(0.0);
+    return float4(tid.x / float(canvasSize.x), tid.y / float(canvasSize.y), 0.0, 1.0);
 
     // TODO: Student implementation ends here.
-    
-    return float4(1.0, 0.0, 1.0, 1.0);
 }
 
 /**
@@ -42,8 +40,11 @@ public float4 fillGradient(uint2 tid, uint2 canvasSize)
 public float4 fillCheckerboard(uint2 tid, uint2 canvasSize, uint numSquares)
 {
     // TODO: Student implementation starts here.
+    uint val_x = tid.x/(canvasSize.x/numSquares);
+    uint val_y = tid.y/(canvasSize.x/numSquares);
+    float color = 1.0 - float((val_x + val_y) % 2);
 
-    return float4(1.0, 0.0, 1.0, 1.0);
+    return float4(color, color, color, 1.0);
 
     // TODO: Student implementation ends here.
 }
@@ -60,8 +61,11 @@ public float4 fillCheckerboard(uint2 tid, uint2 canvasSize, uint numSquares)
 public float4 triangleRasterizer(uint2 tid, uint2 canvasSize, float2 v0, float2 v1, float2 v2)
 {
     // TODO: Student implementation starts here.
-
-    return float4(1.0, 0.0, 1.0, 1.0);
+    float L1 = (v1[1]-v0[1])*tid.x/float(canvasSize.x) + (v0[0]-v1[0])*tid.y/float(canvasSize.y) + v0[1]*(v1[0]-v0[0]) - v0[0]*(v1[1]-v0[1]);
+    float L2 = (v2[1]-v1[1])*tid.x/float(canvasSize.x) + (v1[0]-v2[0])*tid.y/float(canvasSize.y) + v1[1]*(v2[0]-v1[0]) - v1[0]*(v2[1]-v1[1]);
+    float L3 = (v0[1]-v2[1])*tid.x/float(canvasSize.x) + (v2[0]-v0[0])*tid.y/float(canvasSize.y) + v2[1]*(v0[0]-v2[0]) - v2[0]*(v0[1]-v2[1]);
+    float color = float((L1 < 0) && (L2 < 0) && (L3 < 0));
+    return float4(color, color, color, 1.0);
 
     // TODO: Student implementation ends here.
 }
@@ -108,6 +112,23 @@ public float4 rayTrianglesTest(uint2 tid, uint2 canvasSize, StructuredBuffer<Tri
     Ray ray = Ray(float3(uv, 0.0), float3(0.0, 0.0, -1.0), float2(0.0, float.maxValue));
 
     // TODO: Student implementation starts here.
-    return float4(1.0, 0.0, 1.0, 1.0);
+
+    float closest = float.maxValue;
+    float3 closestColor = float3(0.0, 0.0, 0.0);
+    int hitFound = 0;
+
+    for (int i = 0; i < triangleCount; i++) {
+        Triangle tri = triangles[i];
+
+        Optional<RayHitResult> hitResult = tri.hit(ray);
+        if (hitResult.hasValue && hitResult.value.t<closest) {
+            closest = hitResult.value.t;
+            closestColor = tri.averageColor();
+            hitFound = 1;
+        }
+    }
+    if (hitFound == 1) return float4(closestColor, 1.0);
+    else return float4(0.0, 0.0, 0.0, 1.0);
+
     // TODO: Student implementation starts here.
 }

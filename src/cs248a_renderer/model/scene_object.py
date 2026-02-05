@@ -32,9 +32,19 @@ class SceneObject:
         """
         # TODO: Student implementation starts here.
 
-        # TODO: Student implementation ends here.
+        transforms = []
+        curr = self
+        while curr is not None:
+            transforms.append(curr.transform.get_matrix())
+            curr = curr.parent
 
-        return self.transform.get_matrix()
+        result = glm.mat4(1.0)
+        for i in range(len(transforms)):
+            result *= transforms[-i-1]
+
+        return result
+
+        # TODO: Student implementation ends here.
 
     def desc(self, depth: int = 0) -> str:
         indent = "  " * depth
