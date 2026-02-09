@@ -34,7 +34,21 @@ public struct Triangle : IBoundingBox, IRayCastable
         float w = 0.0;
 
         // TODO: Student implementation starts here.
-
+        float3 v0 = vertices[1] - vertices[0];
+        float3 v1 = vertices[2] - vertices[0];
+        float3 v2 = p - vertices[0];
+        float d00 = dot(v0, v0);
+        float d01 = dot(v0, v1);
+        float d11 = dot(v1, v1);
+        float d20 = dot(v2, v0);
+        float d21 = dot(v2, v1);
+        float denom = d00 * d11 - d01 * d01;
+        if (abs(denom) < EPSILON) {
+            return float3(-1.0, -1.0, -1.0); // Degenerate triangle
+        }
+        v = (d11 * d20 - d01 * d21) / denom;
+        w = (d00 * d21 - d01 * d20) / denom;
+        u = 1.0 - v - w;
         // TODO: Student implementation ends here.
 
         return float3(u, v, w);

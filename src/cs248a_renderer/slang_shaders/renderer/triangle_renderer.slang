@@ -94,6 +94,38 @@ public float getLevel(float2 uv, RendererUniform uniforms, Triangle triangle, fl
     float level = 0.0;
 
     // TODO: Student implementation starts here.
+    float2 dudx = float2(0.0, 0.0);
+    float2 dudy = float2(0.0, 0.0);
+    float2 pixelStep = float2(1.0 / float(uniforms.camera.canvasSize.x), 1.0 / float(uniforms.camera.canvasSize.y));
+
+    float2 uv_dx = clamp(uv + float2(pixelStep.x, 0.0), float2(0.0, 0.0), float2(1.0, 1.0));
+    Ray ray_dx = uniforms.camera.generateRay(uv_dx);
+    Optional<RayHitResult> hit_dx = triangle.hit(ray_dx);
+    if (hit_dx.hasValue)
+    {
+        float3 hitPoint_dx = ray_dx.origin + hit_dx.value.t * ray_dx.direction;
+        float3 barycentric_dx = triangle.calculateBarycentricCoord(hitPoint_dx);
+        float2 tex_uv_dx = triangle.getUV(barycentric_dx);
+        dudx = tex_uv_dx - tex_uv;
+    }
+
+    float2 uv_dy = clamp(uv + float2(0.0, pixelStep.y), float2(0.0, 0.0), float2(1.0, 1.0));
+    Ray ray_dy = uniforms.camera.generateRay(uv_dy);
+    Optional<RayHitResult> hit_dy = triangle.hit(ray_dy);
+    if (hit_dy.hasValue)
+    {
+        float3 hitPoint_dy = ray_dy.origin + hit_dy.value.t * ray_dy.direction;
+        float3 barycentric_dy = triangle.calculateBarycentricCoord(hitPoint_dy);
+        float2 tex_uv_dy = triangle.getUV(barycentric_dy);
+        dudy = tex_uv_dy - tex_uv;
+    }
+    float maxDerivative = max(length(dudx), length(dudy));
+    uint materialId = triangle.materialId + triangle.offset;
+    PhysicsBasedMaterial material = uniforms.physicsBasedMaterialBuf[materialId];
+    uint2 texSize = material.albedo.mipmap[0].size;
+    float maxMipLevel = float(material.albedo.totalLevels - 1);
+    level = log2(maxDerivative * float(max(texSize.x, texSize.y)));
+    level = clamp(level, 0.0, maxMipLevel);
 
     return level;
 

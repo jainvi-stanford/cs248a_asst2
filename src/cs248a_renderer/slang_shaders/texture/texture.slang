@@ -17,7 +17,9 @@ public struct SharedTexture2DBuffer<T>
     {
         T outV = T(0.0);
         // TODO: Student implementation starts here.
-
+        float2 texCoords = uv * float2(tex.size);
+        uint2 texelCoord = uint2(clamp(texCoords, float2(0.0), float2(tex.size) - float2(1.0)));
+        outV = getBufferValue(tex, texelCoord);
         // TODO: Student implementation ends here.
         return outV;
     }
@@ -26,7 +28,18 @@ public struct SharedTexture2DBuffer<T>
     {
         T outV = T(0.0);
         // TODO: Student implementation starts here.
-
+        float2 texCoords = uv * (tex.size - 1);
+        uint2 base = uint2(floor(texCoords));
+        float2 offset = texCoords - base;
+        uint2 i0 = base;
+        uint2 i1 = min(i0 + uint2(1, 1), tex.size - uint2(1, 1));
+        T c00 = getBufferValue(tex, i0);
+        T c10 = getBufferValue(tex, uint2(i1.x, i0.y));
+        T c01 = getBufferValue(tex, uint2(i0.x, i1.y));
+        T c11 = getBufferValue(tex, i1);
+        T x0 = c00 + (c10 - c00) * T(offset.x);
+        T x1 = c01 + (c11 - c01) * T(offset.x);
+        outV = x0 + (x1 - x0) * T(offset.y);
         // TODO: Student implementation ends here.
         return outV;
     }
@@ -35,7 +48,13 @@ public struct SharedTexture2DBuffer<T>
     {
         T outV = T(0.0);
         // TODO: Student implementation starts here.
-
+        float level = clamp(d, 0.0, float(totalLevels - 1));
+        uint level0 = uint(floor(level));
+        uint level1 = min(level0 + 1, totalLevels - 1);
+        float levelOffset = level - float(level0);
+        T sample0 = bilinearSample(mipmapLevels[level0], uv);
+        T sample1 = bilinearSample(mipmapLevels[level1], uv);
+        outV = sample0 + (sample1 - sample0) * T(levelOffset);
         // TODO: Student implementation ends here.
         return outV;
     }
