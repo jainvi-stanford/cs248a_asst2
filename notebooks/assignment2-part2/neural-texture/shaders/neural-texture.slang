@@ -42,7 +42,25 @@ float[20] getPositionalEncoding(no_diff float2 uv)
     // TODO: Student implementation starts here.
     for(int i = 0; i < 20; ++i)
     {
-        pos_enc[i] = 0.0;
+        uint level = i / 4;
+        uint channel = i % 4;
+        float frequency = pow(2.0, level);
+        if (channel == 0)
+        {
+            pos_enc[i] = sin(PI_F * frequency * uv.x);
+        }
+        else if (channel == 1)
+        {
+            pos_enc[i] = cos(PI_F * frequency * uv.x);
+        }
+        else if (channel == 2)
+        {
+            pos_enc[i] = sin(PI_F * frequency * uv.y);
+        }
+        else
+        {
+            pos_enc[i] = cos(PI_F * frequency * uv.y);
+        }        
     }
     // TODO: Student implementation starts here.
     return pos_enc;

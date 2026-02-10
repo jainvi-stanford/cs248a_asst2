@@ -98,6 +98,9 @@ public float getLevel(float2 uv, RendererUniform uniforms, Triangle triangle, fl
     float2 dudy = float2(0.0, 0.0);
     float2 pixelStep = float2(1.0 / float(uniforms.camera.canvasSize.x), 1.0 / float(uniforms.camera.canvasSize.y));
 
+    bool hit_dx_valid = false;
+    bool hit_dy_valid = false;
+
     float2 uv_dx = clamp(uv + float2(pixelStep.x, 0.0), float2(0.0, 0.0), float2(1.0, 1.0));
     Ray ray_dx = uniforms.camera.generateRay(uv_dx);
     Optional<RayHitResult> hit_dx = triangle.hit(ray_dx);
@@ -107,6 +110,7 @@ public float getLevel(float2 uv, RendererUniform uniforms, Triangle triangle, fl
         float3 barycentric_dx = triangle.calculateBarycentricCoord(hitPoint_dx);
         float2 tex_uv_dx = triangle.getUV(barycentric_dx);
         dudx = tex_uv_dx - tex_uv;
+        hit_dx_valid = true;
     }
 
     float2 uv_dy = clamp(uv + float2(0.0, pixelStep.y), float2(0.0, 0.0), float2(1.0, 1.0));
@@ -118,7 +122,16 @@ public float getLevel(float2 uv, RendererUniform uniforms, Triangle triangle, fl
         float3 barycentric_dy = triangle.calculateBarycentricCoord(hitPoint_dy);
         float2 tex_uv_dy = triangle.getUV(barycentric_dy);
         dudy = tex_uv_dy - tex_uv;
+        hit_dy_valid = true;
     }
+    
+    // If one derivative is missing, use the other one for both
+    if (!hit_dx_valid && hit_dy_valid) {
+        dudx = dudy;
+    } else if (!hit_dy_valid && hit_dx_valid) {
+        dudy = dudx;
+    }
+    
     float maxDerivative = max(length(dudx), length(dudy));
     uint materialId = triangle.materialId + triangle.offset;
     PhysicsBasedMaterial material = uniforms.physicsBasedMaterialBuf[materialId];

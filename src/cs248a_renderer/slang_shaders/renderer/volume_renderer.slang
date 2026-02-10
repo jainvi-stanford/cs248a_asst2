@@ -40,7 +40,28 @@ public float4 volumeSample(float2 uv, RendererUniform uniforms, float tMax, floa
 public void volumeSampleBwd(float2 uv, RendererUniform uniforms, float4 outGrad)
 {
     // TODO: Student implementation starts here.
-
+    
+    // Must use the same tMax and backgroundColor as the forward pass
+    float tMax = float.maxValue;  // No mesh intersection in volume recovery
+    float4 backgroundColor = uniforms.ambientColor;
+    
+    Ray ray = uniforms.camera.generateRay(uv);
+    Ray localRay = ray.transform(uniforms.volume.invModelMatrix);
+    BoundingBox volumeBound = uniforms.volume.bound;
+    
+    DifferentialPtrPair<DiffTexture3D<float, 4>> diffTexPair = 
+        DifferentialPtrPair<DiffTexture3D<float, 4>>(uniforms.volume.tex, uniforms.volume.dTex);
+    bwd_diff(accumulateColor)(
+        localRay,           // no_diff Ray
+        volumeBound,        // no_diff BoundingBox
+        MAX_STEPS,          // no_diff uint maxSteps
+        STEP_SIZE,          // no_diff float stepSize
+        DENSITY_SCALE,      // no_diff float densityScale
+        tMax,               // no_diff float tMax
+        backgroundColor,    // no_diff float4 backgroundColor
+        diffTexPair,        // DifferentialPtrPair<DiffTexture3D>
+        outGrad             // output gradient
+    );
     // TODO: Student implementation ends here.
 }
 
@@ -89,6 +110,11 @@ public float4 accumulateColor(
         float3 emission = sampleColor.rgb;
         accumColor += transmittance * emission * alpha;
         transmittance *= (1.0 - alpha);
+        
+        // Early termination when transmittance is negligible
+        // if (transmittance < 0.001)
+        //     break;
+            
         t += stepSize;
     }
 
